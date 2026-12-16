@@ -26,7 +26,6 @@ public class SprintBacklogService {
     private final UserStoryRepository userStoryRepository;
     private final TaskRepository taskRepository;
 
-    // 1. إنشاء وإدارة السبرينتات (Sprint 1, Sprint 2...)
     public SprintBacklog createSprintBacklog(String nom) {
         SprintBacklog sprint = SprintBacklog.builder()
                 .nom(nom)
@@ -64,7 +63,6 @@ public class SprintBacklogService {
         sprintBacklogRepository.delete(sprint);
     }
 
-    // 2. اختيار User Story من Product Backlog وضمها إلى Sprint Backlog
     public UserStory addUserStoryToSprint(Long sprintId, Long userStoryId) {
         SprintBacklog sprint = sprintBacklogRepository.findById(sprintId)
                 .orElseThrow(() -> new RuntimeException(SPRINT_NOT_FOUND + sprintId));
@@ -85,7 +83,6 @@ public class SprintBacklogService {
         return userStoryRepository.save(userStory);
     }
 
-    // 3. إدارة المهام (Tasks) المرتبطة بـ User Story داخل Sprint Backlog
     public Task addTaskToUserStoryInSprint(Long sprintId, Long userStoryId, Task task) {
         SprintBacklog sprint = sprintBacklogRepository.findById(sprintId)
                 .orElseThrow(() -> new RuntimeException(SPRINT_NOT_FOUND + sprintId));
@@ -116,7 +113,6 @@ public class SprintBacklogService {
         taskRepository.delete(task);
     }
 
-    // 4. متابعة حالة (Statut: TO_DO, IN_PROGRESS, DONE) الـ UserStory والـ Task
     public UserStory updateUserStoryStatus(Long userStoryId, StatutItem statut) {
         UserStory userStory = userStoryRepository.findById(userStoryId)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + userStoryId));

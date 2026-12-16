@@ -28,7 +28,6 @@ public class UserStoriesService {
     private final ProductBacklogRepository productBacklogRepository;
     private final EpicRepository epicRepository;
 
-    // 1. إضافة User Story (مع ربط اختياري بـ ProductBacklog و Epic ومعايير قبول وحالة وأولوية)
     public UserStoryDTO createUserStory(UserStoryDTO dto) {
         ProductBacklog productBacklog = null;
         if (dto.getProductBacklogId() != null) {
@@ -69,7 +68,6 @@ public class UserStoriesService {
         return toDTO(story);
     }
 
-    // تعديل User Story
     public UserStoryDTO updateUserStory(Long id, UserStoryDTO dto) {
         UserStory story = userStoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + id));
@@ -103,14 +101,12 @@ public class UserStoriesService {
         return toDTO(userStoryRepository.save(story));
     }
 
-    // حذف User Story
     public void deleteUserStory(Long id) {
         UserStory story = userStoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + id));
         userStoryRepository.delete(story);
     }
 
-    // 2. ربط أو فك ربط User Story بـ Epic
     public UserStoryDTO assignEpic(Long userStoryId, Long epicId) {
         UserStory story = userStoryRepository.findById(userStoryId)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + userStoryId));
@@ -127,7 +123,6 @@ public class UserStoriesService {
         return toDTO(userStoryRepository.save(story));
     }
 
-    // 3. تحديث معايير القبول (Critères d'acceptation)
     public UserStoryDTO updateAcceptanceCriteria(Long userStoryId, String criteresAcceptation) {
         UserStory story = userStoryRepository.findById(userStoryId)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + userStoryId));
@@ -135,7 +130,6 @@ public class UserStoriesService {
         return toDTO(userStoryRepository.save(story));
     }
 
-    // 4. تحديث حالة User Story (To Do, In Progress, Done...)
     public UserStoryDTO updateStatus(Long userStoryId, StatutItem statut) {
         UserStory story = userStoryRepository.findById(userStoryId)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + userStoryId));
@@ -143,7 +137,6 @@ public class UserStoriesService {
         return toDTO(userStoryRepository.save(story));
     }
 
-    // 5. تحديد الأولوية وعرض قصص Product Backlog مرتبة حسب الأولوية
     public UserStoryDTO updatePriority(Long userStoryId, Priorite priorite) {
         UserStory story = userStoryRepository.findById(userStoryId)
                 .orElseThrow(() -> new RuntimeException(USER_STORY_NOT_FOUND + userStoryId));

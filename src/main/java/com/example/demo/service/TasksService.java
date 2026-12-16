@@ -27,7 +27,6 @@ public class TasksService {
     private final UserStoryRepository userStoryRepository;
     private final SprintBacklogRepository sprintBacklogRepository;
 
-    // 1. Créer une Task associée à une UserStory (et optionnellement à un SprintBacklog)
     public TaskDTO createTask(TaskDTO dto) {
         UserStory userStory = null;
         if (dto.getUserStoryId() != null) {
@@ -76,7 +75,6 @@ public class TasksService {
                 .toList();
     }
 
-    // Modifier une Task (titre, description, statut, rattachement UserStory / SprintBacklog)
     public TaskDTO updateTask(Long taskId, TaskDTO dto) {
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new RuntimeException(TASK_NOT_FOUND + taskId));
@@ -104,7 +102,6 @@ public class TasksService {
         return toDTO(taskRepository.save(task));
     }
 
-    // 2. Suivi / mise à jour du statut d'une Task (TO_DO, IN_PROGRESS, DONE)
     public TaskDTO updateTaskStatus(Long taskId, StatutItem statut) {
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new RuntimeException(TASK_NOT_FOUND + taskId));
