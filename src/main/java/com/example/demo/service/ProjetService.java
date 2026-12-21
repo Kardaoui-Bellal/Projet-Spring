@@ -1,8 +1,11 @@
 package com.example.demo.service;
 
 import com.example.demo.dto.ProjetDTO;
+import com.example.demo.dto.ProjetMembreDTO;
 import com.example.demo.entity.ProductBacklog;
 import com.example.demo.entity.Projet;
+import com.example.demo.entity.ProjetMembre;
+import com.example.demo.entity.RoleProjet;
 import com.example.demo.entity.User;
 import com.example.demo.repository.ProductBacklogRepository;
 import com.example.demo.repository.ProjetRepository;
@@ -11,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -40,25 +42,21 @@ public class ProjetService {
             );
         }
 
-        List<User> users = new ArrayList<>();
-        if (dto.getUserIds() != null && !dto.getUserIds().isEmpty()) {
-            for (Long userId : dto.getUserIds()) {
-                User user = userRepository.findById(userId)
-                        .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + userId));
-                users.add(user);
-            }
-        }
-
         Projet projet = Projet.builder()
                 .nom(dto.getNom())
                 .description(dto.getDescription())
                 .dateDebut(dto.getDateDebut())
                 .dateFin(dto.getDateFin())
-                .productBacklog(productBacklog)
-                .users(users)
                 .build();
 
-        return toDTO(projetRepository.save(projet));
+        projet.attachProductBacklog(productBacklog);
+
+        if (dto.getMembres() != null && !dto.getMembres().isEmpty()) {
+            syncMembres(projet, dto.getMembres(), false);
+        }
+
+        Projet saved = projetRepository.save(projet);
+        return toDTO(saved);
     }
 
     @Transactional(readOnly = true)
@@ -94,14 +92,10 @@ public class ProjetService {
         if (dto.getProductBacklogId() != null) {
             ProductBacklog pb = productBacklogRepository.findById(dto.getProductBacklogId())
                     .orElseThrow(() -> new RuntimeException(PB_NOT_FOUND + dto.getProductBacklogId()));
-            projet.setProductBacklog(pb);
+            projet.attachProductBacklog(pb);
         }
-        if (dto.getUserIds() != null) {
-            List<User> users = dto.getUserIds().stream()
-                    .map(userId -> userRepository.findById(userId)
-                            .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + userId)))
-                    .toList();
-            projet.setUsers(new ArrayList<>(users));
+        if (dto.getMembres() != null) {
+            syncMembres(projet, dto.getMembres(), true);
         }
 
         return toDTO(projetRepository.save(projet));
@@ -113,20 +107,36 @@ public class ProjetService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + userId));
 
-        if (!projet.getUsers().contains(user)) {
-            projet.getUsers().add(user);
+        boolean alreadyMember = projet.getMembres().stream()
+                .anyMatch(m -> m.getUser() != null && userId.equals(m.getUser().getId()));
+
+        if (!alreadyMember) {
+            ProjetMembre membre = ProjetMembre.builder()
+                    .projet(projet)
+                    .user(user)
+                    .role(RoleProjet.DEVELOPER)
+                    .build();
+            projet.addMembre(membre);
+            projetRepository.save(projet);
         }
-        return toDTO(projetRepository.save(projet));
+
+        return toDTO(projet);
     }
 
     public ProjetDTO removeUserFromProjet(Long projetId, Long userId) {
         Projet projet = projetRepository.findById(projetId)
                 .orElseThrow(() -> new RuntimeException(PROJET_NOT_FOUND + projetId));
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + userId));
 
-        projet.getUsers().remove(user);
-        return toDTO(projetRepository.save(projet));
+        List<ProjetMembre> toRemove = projet.getMembres().stream()
+                .filter(m -> m.getUser() != null && userId.equals(m.getUser().getId()))
+                .toList();
+
+        for (ProjetMembre membre : toRemove) {
+            projet.removeMembre(membre);
+        }
+
+        projetRepository.save(projet);
+        return toDTO(projet);
     }
 
     public void deleteProjet(Long id) {
@@ -135,11 +145,55 @@ public class ProjetService {
         projetRepository.delete(projet);
     }
 
+    private void syncMembres(Projet projet, List<ProjetMembreDTO> requestedMembres, boolean replaceExisting) {
+        if (replaceExisting) {
+            projet.getMembres().clear();
+        }
+
+        for (ProjetMembreDTO mDto : requestedMembres) {
+            Long userId = mDto.userId();
+            if (userId == null) {
+                continue;
+            }
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + userId));
+
+            RoleProjet role = mDto.role() != null ? mDto.role() : RoleProjet.DEVELOPER;
+
+            ProjetMembre existing = projet.getMembres().stream()
+                    .filter(m -> m.getUser() != null && userId.equals(m.getUser().getId()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (existing != null) {
+                existing.setRole(role);
+            } else {
+                ProjetMembre membre = ProjetMembre.builder()
+                        .projet(projet)
+                        .user(user)
+                        .role(role)
+                        .build();
+                projet.addMembre(membre);
+            }
+        }
+    }
+
     private ProjetDTO toDTO(Projet projet) {
-        List<Long> userIds = projet.getUsers() == null ? List.of() :
-                projet.getUsers().stream()
-                        .map(User::getId)
-                        .toList();
+        List<ProjetMembreDTO> membreDTOs = projet.getMembres() == null
+                ? List.of()
+                : projet.getMembres().stream()
+                .map(m -> {
+                    User user = m.getUser();
+                    Long projetId = m.getProjet() != null ? m.getProjet().getId() : projet.getId();
+                    return new ProjetMembreDTO(
+                            m.getId(),
+                            projetId,
+                            user != null ? user.getId() : null,
+                            user != null ? user.getNomComplet() : null,
+                            m.getRole()
+                    );
+                })
+                .toList();
 
         return ProjetDTO.builder()
                 .id(projet.getId())
@@ -148,7 +202,7 @@ public class ProjetService {
                 .dateDebut(projet.getDateDebut())
                 .dateFin(projet.getDateFin())
                 .productBacklogId(projet.getProductBacklog() != null ? projet.getProductBacklog().getId() : null)
-                .userIds(userIds)
+                .membres(membreDTOs)
                 .build();
     }
 }

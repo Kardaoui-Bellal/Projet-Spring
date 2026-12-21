@@ -1,9 +1,10 @@
 package com.example.demo.service;
 
 import com.example.demo.dto.UserDTO;
-import com.example.demo.entity.Projet;
-import com.example.demo.entity.Role;
+import com.example.demo.entity.ProjetMembre;
+import com.example.demo.entity.RoleProjet;
 import com.example.demo.entity.User;
+import com.example.demo.repository.ProjetMembreRepository;
 import com.example.demo.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,12 +20,13 @@ public class UserService {
     private static final String USER_NOT_FOUND = "User introuvable avec l'id : ";
 
     private final UserRepository userRepository;
+    private final ProjetMembreRepository projetMembreRepository;
 
     public UserDTO createUser(UserDTO dto) {
         User user = User.builder()
                 .nomComplet(dto.getNomComplet())
                 .email(dto.getEmail())
-                .role(dto.getRole() != null ? dto.getRole() : Role.DEVELOPER)
+                .password(dto.getPassword())
                 .build();
 
         return toDTO(userRepository.save(user));
@@ -54,40 +56,45 @@ public class UserService {
         if (dto.getEmail() != null) {
             user.setEmail(dto.getEmail());
         }
-        if (dto.getRole() != null) {
-            user.setRole(dto.getRole());
+        if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
+            user.setPassword(dto.getPassword());
         }
 
         return toDTO(userRepository.save(user));
     }
 
-    public UserDTO updateUserRole(Long id, Role role) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + id));
-        user.setRole(role);
-        return toDTO(userRepository.save(user));
+    public UserDTO updateUserRoleInProjet(Long userId, Long projetId, RoleProjet role) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + userId));
+
+        ProjetMembre membre = projetMembreRepository.findByProjetIdAndUserId(projetId, userId)
+                .orElseThrow(() -> new RuntimeException(
+                        "Membre introuvable pour userId=" + userId + " et projetId=" + projetId
+                ));
+        membre.setRole(role);
+        projetMembreRepository.save(membre);
+
+        return toDTO(user);
     }
 
     public void deleteUser(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND + id));
-        if (user.getProjets() != null) {
-            user.getProjets().forEach(projet -> projet.getUsers().remove(user));
-        }
         userRepository.delete(user);
     }
 
     private UserDTO toDTO(User user) {
-        List<Long> projetIds = user.getProjets() == null ? List.of() :
-                user.getProjets().stream()
-                        .map(Projet::getId)
-                        .toList();
+        List<ProjetMembre> membres = user.getMembres() == null ? List.of() : user.getMembres();
+        List<Long> projetIds = membres.stream()
+                .filter(m -> m.getProjet() != null)
+                .map(m -> m.getProjet().getId())
+                .distinct()
+                .toList();
 
         return UserDTO.builder()
                 .id(user.getId())
                 .nomComplet(user.getNomComplet())
                 .email(user.getEmail())
-                .role(user.getRole())
                 .projetIds(projetIds)
                 .build();
     }

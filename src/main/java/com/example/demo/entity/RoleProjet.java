@@ -1,8 +1,8 @@
 package com.example.demo.entity;
 
-public enum Role {
-    ADMIN,
+public enum RoleProjet {
     PRODUCT_OWNER,
     SCRUM_MASTER,
-    DEVELOPER
+    DEVELOPER,
+    TESTER
 }

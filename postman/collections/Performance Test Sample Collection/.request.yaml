@@ -1,0 +1,14 @@
+$kind: http-request
+name: ""
+url: http://localhost:8080/api/epics
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"titre\": \"Gestion des Utilisateurs\",\r
+
+    \  \"description\": \"Authentification, rôles et profils\"\r
+
+    }"
+order: 1000

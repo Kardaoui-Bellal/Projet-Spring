@@ -19,5 +19,5 @@ public class ProjetDTO {
     private LocalDate dateDebut;
     private LocalDate dateFin;
     private Long productBacklogId;
-    private List<Long> userIds;
+    private List<ProjetMembreDTO> membres;
 }

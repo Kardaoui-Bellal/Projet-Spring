@@ -23,23 +23,51 @@ public class Projet {
     @Column(nullable = false)
     private String nom;
 
-    @Column(length = 1000)
     private String description;
 
     private LocalDate dateDebut;
 
     private LocalDate dateFin;
 
-    @OneToOne(cascade = CascadeType.ALL)
-    @JoinColumn(name = "product_backlog_id")
+    @OneToMany(mappedBy = "projet", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<ProjetMembre> membres = new ArrayList<>();
+
+    @OneToOne(
+            mappedBy = "projet",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY
+    )
     private ProductBacklog productBacklog;
 
-    @ManyToMany
-    @JoinTable(
-            name = "projet_users",
-            joinColumns = @JoinColumn(name = "projet_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    @Builder.Default
-    private List<User> users = new ArrayList<>();
+    public void attachProductBacklog(ProductBacklog backlog) {
+        if (this.productBacklog != null && this.productBacklog != backlog) {
+            this.productBacklog.setProjet(null);
+        }
+        this.productBacklog = backlog;
+        if (backlog != null && backlog.getProjet() != this) {
+            backlog.setProjet(this);
+        }
+    }
+
+    public void detachProductBacklog() {
+        if (this.productBacklog != null) {
+            this.productBacklog.setProjet(null);
+            this.productBacklog = null;
+        }
+    }
+
+    public void addMembre(ProjetMembre membre) {
+        if (membre != null && !this.membres.contains(membre)) {
+            this.membres.add(membre);
+            membre.setProjet(this);
+        }
+    }
+
+    public void removeMembre(ProjetMembre membre) {
+        if (membre != null && this.membres.remove(membre)) {
+            membre.setProjet(null);
+        }
+    }
 }

@@ -1,7 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.UserDTO;
-import com.example.demo.entity.Role;
+import com.example.demo.entity.RoleProjet;
 import com.example.demo.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,9 +37,13 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUser(id, dto));
     }
 
-    @PatchMapping("/{id}/role")
-    public ResponseEntity<UserDTO> updateUserRole(@PathVariable Long id, @RequestParam Role role) {
-        return ResponseEntity.ok(userService.updateUserRole(id, role));
+    @PatchMapping("/{id}/projets/{projetId}/role")
+    public ResponseEntity<UserDTO> updateUserRole(
+            @PathVariable Long id,
+            @PathVariable Long projetId,
+            @RequestParam RoleProjet role
+    ) {
+        return ResponseEntity.ok(userService.updateUserRoleInProjet(id, projetId, role));
     }
 
     @DeleteMapping("/{id}")

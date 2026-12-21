@@ -8,7 +8,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "product_backlogs")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -21,15 +22,15 @@ public class ProductBacklog {
     @Column(nullable = false)
     private String nom;
 
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "projet_id", nullable = false, unique = true)
+    private Projet projet;
+
     @OneToMany(mappedBy = "productBacklog", cascade = CascadeType.ALL, orphanRemoval = true)
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
     @Builder.Default
     private List<Epic> epics = new ArrayList<>();
 
     @OneToMany(mappedBy = "productBacklog", cascade = CascadeType.ALL, orphanRemoval = true)
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
     @Builder.Default
     private List<UserStory> userStories = new ArrayList<>();
 }
