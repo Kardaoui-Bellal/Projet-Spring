@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.SprintBacklogsDTO;
 import com.example.demo.entity.SprintBacklog;
 import com.example.demo.entity.StatutItem;
 import com.example.demo.entity.Task;
@@ -13,15 +14,15 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/sprint-backlogs")
+@RequestMapping({"/api/sprint-backlogs", "/api/sprints"})
 @RequiredArgsConstructor
 public class SprintBacklogController {
 
     private final SprintBacklogService sprintBacklogService;
 
     @PostMapping
-    public ResponseEntity<SprintBacklog> createSprint(@RequestParam String nom) {
-        return new ResponseEntity<>(sprintBacklogService.createSprintBacklog(nom), HttpStatus.CREATED);
+    public ResponseEntity<SprintBacklog> createSprint(@RequestBody SprintBacklogsDTO dto) {
+        return new ResponseEntity<>(sprintBacklogService.createSprintBacklog(dto), HttpStatus.CREATED);
     }
 
     @GetMapping
@@ -35,8 +36,10 @@ public class SprintBacklogController {
     }
 
     @PutMapping("/{sprintId}")
-    public ResponseEntity<SprintBacklog> updateSprintName(@PathVariable Long sprintId, @RequestParam String nom) {
-        return ResponseEntity.ok(sprintBacklogService.updateSprintName(sprintId, nom));
+    public ResponseEntity<SprintBacklog> updateSprint(
+            @PathVariable Long sprintId,
+            @RequestBody SprintBacklogsDTO dto) {
+        return ResponseEntity.ok(sprintBacklogService.updateSprintName(sprintId, dto));
     }
 
     @DeleteMapping("/{sprintId}")
@@ -46,7 +49,9 @@ public class SprintBacklogController {
     }
 
     @PostMapping("/{sprintId}/user-stories/{userStoryId}")
-    public ResponseEntity<UserStory> addUserStoryToSprint(@PathVariable Long sprintId, @PathVariable Long userStoryId) {
+    public ResponseEntity<UserStory> addUserStoryToSprint(
+            @PathVariable Long sprintId,
+            @PathVariable Long userStoryId) {
         return ResponseEntity.ok(sprintBacklogService.addUserStoryToSprint(sprintId, userStoryId));
     }
 
@@ -60,7 +65,10 @@ public class SprintBacklogController {
             @PathVariable Long sprintId,
             @PathVariable Long userStoryId,
             @RequestBody Task task) {
-        return new ResponseEntity<>(sprintBacklogService.addTaskToUserStoryInSprint(sprintId, userStoryId, task), HttpStatus.CREATED);
+        return new ResponseEntity<>(
+                sprintBacklogService.addTaskToUserStoryInSprint(sprintId, userStoryId, task),
+                HttpStatus.CREATED
+        );
     }
 
     @GetMapping("/user-stories/{userStoryId}/tasks")

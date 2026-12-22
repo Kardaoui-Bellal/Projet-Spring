@@ -1,8 +1,10 @@
 package com.example.demo.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +22,19 @@ public class SprintBacklog {
 
     @Column(nullable = false)
     private String nom;
+
+    private String objectif;
+
+    private LocalDate dateDebut;
+
+    private LocalDate dateFin;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "projet_id")
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Projet projet;
 
     @OneToMany(mappedBy = "sprintBacklog")
     @ToString.Exclude

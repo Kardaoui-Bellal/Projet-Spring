@@ -30,18 +30,6 @@ public class ProjetService {
     private final ProductBacklogRepository productBacklogRepository;
 
     public ProjetDTO createProjet(ProjetDTO dto) {
-        ProductBacklog productBacklog;
-        if (dto.getProductBacklogId() != null) {
-            productBacklog = productBacklogRepository.findById(dto.getProductBacklogId())
-                    .orElseThrow(() -> new RuntimeException(PB_NOT_FOUND + dto.getProductBacklogId()));
-        } else {
-            productBacklog = productBacklogRepository.save(
-                    ProductBacklog.builder()
-                            .nom("Backlog - " + dto.getNom())
-                            .build()
-            );
-        }
-
         Projet projet = Projet.builder()
                 .nom(dto.getNom())
                 .description(dto.getDescription())
@@ -49,13 +37,27 @@ public class ProjetService {
                 .dateFin(dto.getDateFin())
                 .build();
 
-        projet.attachProductBacklog(productBacklog);
-
         if (dto.getMembres() != null && !dto.getMembres().isEmpty()) {
             syncMembres(projet, dto.getMembres(), false);
         }
 
         Projet saved = projetRepository.save(projet);
+
+        ProductBacklog productBacklog;
+        if (dto.getProductBacklogId() != null) {
+            productBacklog = productBacklogRepository.findById(dto.getProductBacklogId())
+                    .orElseThrow(() -> new RuntimeException(PB_NOT_FOUND + dto.getProductBacklogId()));
+            productBacklog.setProjet(saved);
+        } else {
+            productBacklog = ProductBacklog.builder()
+                    .nom("Backlog - " + saved.getNom())
+                    .projet(saved)
+                    .build();
+        }
+
+        saved.attachProductBacklog(productBacklog);
+        productBacklogRepository.save(productBacklog);
+
         return toDTO(saved);
     }
 
@@ -92,6 +94,7 @@ public class ProjetService {
         if (dto.getProductBacklogId() != null) {
             ProductBacklog pb = productBacklogRepository.findById(dto.getProductBacklogId())
                     .orElseThrow(() -> new RuntimeException(PB_NOT_FOUND + dto.getProductBacklogId()));
+            pb.setProjet(projet);
             projet.attachProductBacklog(pb);
         }
         if (dto.getMembres() != null) {

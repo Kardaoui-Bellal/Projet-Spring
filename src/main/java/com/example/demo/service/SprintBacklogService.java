@@ -1,9 +1,12 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.SprintBacklogsDTO;
+import com.example.demo.entity.Projet;
 import com.example.demo.entity.SprintBacklog;
 import com.example.demo.entity.StatutItem;
 import com.example.demo.entity.Task;
 import com.example.demo.entity.UserStory;
+import com.example.demo.repository.ProjetRepository;
 import com.example.demo.repository.SprintBacklogRepository;
 import com.example.demo.repository.TaskRepository;
 import com.example.demo.repository.UserStoryRepository;
@@ -21,15 +24,31 @@ public class SprintBacklogService {
     private static final String SPRINT_NOT_FOUND = "SprintBacklog introuvable avec l'id : ";
     private static final String USER_STORY_NOT_FOUND = "UserStory introuvable avec l'id : ";
     private static final String TASK_NOT_FOUND = "Task introuvable avec l'id : ";
+    private static final String PROJET_NOT_FOUND = "Projet introuvable avec l'id : ";
 
     private final SprintBacklogRepository sprintBacklogRepository;
+    private final ProjetRepository projetRepository;
     private final UserStoryRepository userStoryRepository;
     private final TaskRepository taskRepository;
 
-    public SprintBacklog createSprintBacklog(String nom) {
+    public SprintBacklog createSprintBacklog(SprintBacklogsDTO dto) {
+        if (dto == null || dto.getNom() == null || dto.getNom().isBlank()) {
+            throw new IllegalArgumentException("Le nom du sprint est obligatoire.");
+        }
+
         SprintBacklog sprint = SprintBacklog.builder()
-                .nom(nom)
+                .nom(dto.getNom().trim())
+                .objectif(dto.getObjectif())
+                .dateDebut(dto.getDateDebut())
+                .dateFin(dto.getDateFin())
                 .build();
+
+        if (dto.getProjetId() != null) {
+            Projet projet = projetRepository.findById(dto.getProjetId())
+                    .orElseThrow(() -> new RuntimeException(PROJET_NOT_FOUND + dto.getProjetId()));
+            sprint.setProjet(projet);
+        }
+
         return sprintBacklogRepository.save(sprint);
     }
 
@@ -44,10 +63,28 @@ public class SprintBacklogService {
                 .orElseThrow(() -> new RuntimeException(SPRINT_NOT_FOUND + sprintId));
     }
 
-    public SprintBacklog updateSprintName(Long sprintId, String nouveauNom) {
+    public SprintBacklog updateSprintName(Long sprintId, SprintBacklogsDTO dto) {
         SprintBacklog sprint = sprintBacklogRepository.findById(sprintId)
                 .orElseThrow(() -> new RuntimeException(SPRINT_NOT_FOUND + sprintId));
-        sprint.setNom(nouveauNom);
+
+        if (dto.getNom() != null && !dto.getNom().isBlank()) {
+            sprint.setNom(dto.getNom().trim());
+        }
+        if (dto.getObjectif() != null) {
+            sprint.setObjectif(dto.getObjectif());
+        }
+        if (dto.getDateDebut() != null) {
+            sprint.setDateDebut(dto.getDateDebut());
+        }
+        if (dto.getDateFin() != null) {
+            sprint.setDateFin(dto.getDateFin());
+        }
+        if (dto.getProjetId() != null) {
+            Projet projet = projetRepository.findById(dto.getProjetId())
+                    .orElseThrow(() -> new RuntimeException(PROJET_NOT_FOUND + dto.getProjetId()));
+            sprint.setProjet(projet);
+        }
+
         return sprintBacklogRepository.save(sprint);
     }
 

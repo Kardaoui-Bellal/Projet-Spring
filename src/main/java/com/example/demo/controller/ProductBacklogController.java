@@ -34,6 +34,18 @@ public class ProductBacklogController {
         return ResponseEntity.noContent().build();
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductBacklogDTO> update(
+            @PathVariable Long id,
+            @RequestBody ProductBacklogDTO dto) {
+        return ResponseEntity.ok(productBacklogService.updateProductBacklog(id, dto));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductBacklogDTO> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(productBacklogService.getProductBacklogById(id));
+    }
+
     @PostMapping("/{backlogId}/user-stories")
     public ResponseEntity<UserStoryDTO> addUserStory(
             @PathVariable Long backlogId,
